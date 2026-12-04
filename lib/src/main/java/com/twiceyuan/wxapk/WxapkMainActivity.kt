@@ -23,11 +23,21 @@ import java.io.File
 open class WxapkMainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 必须放在 super.onCreate 之前：宿主清单可以给本 Activity 指定主题（优先级高于库清单），
+        // 实测有宿主指定成 Theme.DeviceDefault，页面会整片漆黑。这里以库的浅色主题兜底，
+        // 宿主若想跟随自己的主题，把 wxapk_force_own_theme 覆盖成 false。
+        if (resources.getBoolean(R.bool.wxapk_force_own_theme)) {
+            setTheme(R.style.WxapkTheme)
+        }
         super.onCreate(savedInstanceState)
         // EdgeToEdge 只在 core 1.17+ 存在，宿主可能用更低版本（NoSuchMethodError 属于 Error），
         // 拿不到就跳过，不影响功能。
         runCatching { WindowCompat.enableEdgeToEdge(window) }
         setContentView(R.layout.wxapk_activity_main)
+
+        // 状态栏图标明暗自适应：宿主主题可能没有 windowLightStatusBar，
+        // 那样会出现「白底 + 白色图标」，状态栏等于看不见。
+        applySystemBarIconAppearance()
 
         setupRows()
         showPendingChooser()
@@ -46,6 +56,8 @@ open class WxapkMainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshInstallCacheSize()
+        // 系统深色模式或宿主主题可能在别处改过，回到本页再对齐一次
+        applySystemBarIconAppearance()
     }
 
     private fun setupRows() {

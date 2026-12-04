@@ -18,6 +18,12 @@
           （若这里写死 false，会和宿主声明的 true 触发 manifest 合并冲突，
            必须让宿主加 tools:replace 才能覆盖，对集成方不友好。）
         -->
+        <!--
+          注意：这里**不写 android:theme**。
+          写了的话，宿主若也在自己清单里给这个 Activity 指定主题（实测有宿主这么做），
+          manifest 合并会直接失败，要求宿主加 tools:replace 才能编译 —— 对集成方是破坏性的。
+          主题改由代码在 onCreate 里 setTheme(WxapkTheme) 兜底，效果一样且不碰合并规则。
+        -->
         <activity
             android:name="com.twiceyuan.wxapk.WxapkMainActivity" />
 
@@ -78,7 +84,8 @@
 
         <activity
             android:name="com.twiceyuan.wxapk.FileBrowserActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:label="@string/wxapk_file_list_title" />
 
         <provider
             android:name="com.twiceyuan.wxapk.AppFileProvider"

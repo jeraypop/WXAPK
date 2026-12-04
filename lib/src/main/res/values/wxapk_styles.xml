@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      库自己的界面主题。
+
+      为什么必须有：库的 Activity 默认继承**宿主主题**。
+      宿主若是深色主题（或开了深色模式），整个库页面会变成黑底 ——
+      真实反馈：接入方看到的文件列表整片漆黑，和库的设计完全不是一回事。
+
+      这里固定为浅色 Material，并对齐本库自己的配色（与示例 App 的 AppTheme 一致），
+      保证在任何宿主里观感相同。宿主若要改成深色，可在自己 manifest 里用
+      tools:replace="android:theme" 覆盖单个 Activity 的主题。
+    -->
+    <style name="WxapkTheme" parent="android:Theme.Material.Light">
+        <item name="android:colorPrimary">@color/wxapk_color_primary</item>
+        <item name="android:colorPrimaryDark">@color/wxapk_color_primary_dark</item>
+        <item name="android:colorAccent">@color/wxapk_color_accent</item>
+
+        <!-- 浅色底用深色系统栏图标；运行期 SystemBars.kt 还会按实际背景再校正一次 -->
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+
+        <!-- 系统深色模式下不要把这套浅色界面强行反色（API 29+） -->
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

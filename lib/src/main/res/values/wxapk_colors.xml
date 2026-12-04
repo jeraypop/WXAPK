@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 库界面的配色，与示例 App 的 AppTheme 保持一致；带 wxapk_ 前缀避免与宿主同名冲突 -->
+    <color name="wxapk_color_primary">#FFF7F7F7</color>
+    <color name="wxapk_color_primary_dark">#FFEDEDED</color>
+    <color name="wxapk_color_accent">#FF3D6FB4</color>
+</resources>

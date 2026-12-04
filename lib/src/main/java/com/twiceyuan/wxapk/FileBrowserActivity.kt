@@ -52,12 +52,19 @@ class FileBrowserActivity : Activity() {
     private var loaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 放在 super.onCreate 之前：宿主清单给本 Activity 指定主题时（优先级高于库清单），
+        // 页面会继承成宿主主题，实测有宿主指定 Theme.DeviceDefault 导致整片漆黑。
+        if (resources.getBoolean(R.bool.wxapk_force_own_theme)) {
+            setTheme(R.style.WxapkTheme)
+        }
         super.onCreate(savedInstanceState)
         // WindowCompat.enableEdgeToEdge 是 androidx.core 1.17.0 才有的静态方法。
         // 本库打成 AAR 后不会传递依赖，宿主自己的 core 版本可能更低（实测 1.16.0），
         // 直接调用会抛 NoSuchMethodError（属于 Error 而非 Exception，普通 catch 拦不住），
         // 表现为「点文件管理直接闪退」。这里容错：拿不到就跳过边缘延伸，不影响功能。
         runCatching { WindowCompat.enableEdgeToEdge(window) }
+        // 状态栏图标明暗自适应：不能依赖宿主主题有没有设 windowLightStatusBar
+        applySystemBarIconAppearance()
         setupListView()
         actionBar?.setDisplayHomeAsUpEnabled(true)
         reload()
@@ -67,6 +74,8 @@ class FileBrowserActivity : Activity() {
         super.onResume()
         // 从安装流程回来后文件可能已被清理，重扫一遍
         if (loaded) reload()
+        // 主题/深色模式可能在别的界面被改动，回来时再对齐一次
+        applySystemBarIconAppearance()
     }
 
     // 有记住的目录时，标题栏右侧放一个「齿轮 + 添加目录」按钮。

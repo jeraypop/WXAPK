@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      是否强制使用库自己的浅色主题（WxapkTheme）。
+
+      默认 true：宿主可能在自己的清单里给库的 Activity 指定主题
+      （实测有宿主指定成 Theme.DeviceDefault 深色），而宿主清单优先级高于库清单，
+      会让库页面整片漆黑。默认强制可以保证各宿主观感一致。
+
+      宿主若确实想让库页面跟随自己的主题，在自己的 res 里把它覆盖成 false 即可。
+    -->
+    <bool name="wxapk_force_own_theme">true</bool>
+</resources>

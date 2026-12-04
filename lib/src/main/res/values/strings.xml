@@ -24,6 +24,9 @@
     <string name="wxapk_reselect_dir_confirm">重新选择</string>
     <string name="wxapk_reselect_dir_open">去选择</string>
 
+    <!-- 文件列表页标题：不设的话会显示宿主的应用名（实测显示成「趣安卓」） -->
+    <string name="wxapk_file_list_title">apk.1 文件</string>
+
     <!-- 入口选择框（Wxapk.start 传了第二个功能时弹出） -->
     <string name="wxapk_choose_entry_title">选择要进行的操作</string>
     <string name="wxapk_choose_entry_installer">apk.1文件管理</string>
