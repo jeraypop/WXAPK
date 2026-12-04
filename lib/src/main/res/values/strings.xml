@@ -3,7 +3,31 @@
     <!-- 以下字符串被库内 Activity 直接引用，宿主无需再声明 -->
     <string name="wxapk_installer_label">安装 APK</string>
     <string name="storage_permission_denied_tip">在低版本上需要存储权限才能正常使用</string>
-    <string name="already_root_dir">已经是根目录</string>
-    <string name="prompt_choose_apk_dir">请授权读取 apk.1 文件目录，一般是 WeiXin 或 WeChat</string>
+    <string name="prompt_choose_apk_dir">请授权读取 apk.1 文件目录，一般是Download/WeiXin、WeChat 或 QQ</string>
+    <string name="add_apk_dir">添加目录</string>
     <string name="not_support_file">不支持的文件格式</string>
+
+    <!-- 合并列表：分组头 / 文件行 / 空目录提示 -->
+    <string name="wxapk_dir_header">📁 %1$s · %2$d 个</string>
+    <string name="wxapk_apk_item">📦 %1$s</string>
+    <string name="wxapk_dir_empty">这个目录里没有 apk.1 文件</string>
+
+    <!-- 主页 WxapkMainActivity -->
+    <string name="wxapk_file_browser">管理apk.1文件</string>
+    <string name="wxapk_file_browser_desc">1.在微信QQ中可直接打开安装\n2.在本软件中统一管理apk.1文件\n长按重新选择目录</string>
+    <string name="wxapk_clear_install_cache">清理安装包缓存</string>
+    <string name="wxapk_install_cache_size">当前缓存：%1$s</string>
+    <string name="wxapk_install_cache_cleared">安装缓存已清理</string>
+    <string name="wxapk_reselect_dir_title">重新选择目录</string>
+    <string name="wxapk_reselect_dir_message">已记住目录：%1$s。确认后会释放这些授权，然后弹出目录选择。</string>
+    <string name="wxapk_reselect_dir_message_empty">还没有记住任何目录，进入文件管理页面后需要先选一次。</string>
+    <string name="wxapk_reselect_dir_confirm">重新选择</string>
+    <string name="wxapk_reselect_dir_open">去选择</string>
+
+    <!-- 入口选择框（Wxapk.start 传了第二个功能时弹出） -->
+    <string name="wxapk_choose_entry_title">选择要进行的操作</string>
+    <string name="wxapk_choose_entry_installer">apk.1文件管理</string>
+    <string name="wxapk_choose_entry_installer_desc">查看设备上收到的 apk.1 文件并安装</string>
+    <string name="wxapk_choose_entry_photo">照片视频时间修复</string>
+    <string name="wxapk_choose_entry_photo_desc">按文件名修正图片、视频的拍摄时间(备份、压缩、传输后，时间可能会被修改，在相册里的顺序就乱了)</string>
 </resources>

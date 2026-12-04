@@ -7,41 +7,49 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.util.TypedValue
+import android.view.Menu
 import android.view.MenuItem
 import android.widget.ArrayAdapter
 import android.widget.ListView
 import androidx.core.view.WindowCompat
 import androidx.documentfile.provider.DocumentFile
 
+/**
+ * apk.1 文件列表。
+ *
+ * 把所有已记住的目录**合并到一个列表**里，按目录分组（组头是目录名），
+ * 组内只列 apk.1 文件、按修改时间倒序 —— 刚收到的就在最上面。
+ * 打开即见全部待安装文件，不用先选目录再逐层点进去。
+ */
 class FileBrowserActivity : Activity() {
 
     private companion object {
         const val REQUEST_CHOOSE_EXTERNAL = 1
+        const val MENU_ADD_DIR = 3
+
+        /** apk.1 及其多级后缀（apk.1.1 之类） */
+        val APK_REGEX = Regex(".*\\.apk(\\.1){1,10}$")
     }
 
+    /** 系统选择器的起始位置 */
     private val initialUri = DocumentsContract.buildTreeDocumentUri(
         /* authority = */ "com.android.externalstorage.documents",
         /* documentId = */ "primary:Download"
     )
 
-    // 可能的两个微信 APK 存储路径，不是这俩就会触发选择
-    private val wxDirUris = listOf(
-        DocumentsContract.buildTreeDocumentUri(
-            /* authority = */ "com.android.externalstorage.documents",
-            /* documentId = */ "primary:Download/WeiXin"
-        ),
-        DocumentsContract.buildTreeDocumentUri(
-            /* authority = */ "com.android.externalstorage.documents",
-            /* documentId = */ "primary:Download/WeChat"
-        ),
-    )
+    /** 列表行：目录分组头 / 文件 / 空目录提示 */
+    private sealed interface Row {
+        data class Header(val text: String) : Row
+        data class Apk(val doc: DocumentFile) : Row
+        data class Note(val text: String) : Row
+    }
 
-    private var currentDocTree: DocumentFile? = null
-    private lateinit var listView: ListView
     private lateinit var adapter: ArrayAdapter<String>
+    private val rows = mutableListOf<Row>()
+    private val labels = mutableListOf<String>()
 
-    private val fileNames = mutableListOf<String>()
-    private val fileDocs = mutableMapOf<String, DocumentFile?>()
+    /** onCreate 已经加载过一次，避免 onResume 紧接着重复扫描 */
+    private var loaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,20 +59,47 @@ class FileBrowserActivity : Activity() {
         // 表现为「点文件管理直接闪退」。这里容错：拿不到就跳过边缘延伸，不影响功能。
         runCatching { WindowCompat.enableEdgeToEdge(window) }
         setupListView()
-        handleInitialUri()
         actionBar?.setDisplayHomeAsUpEnabled(true)
+        reload()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 从安装流程回来后文件可能已被清理，重扫一遍
+        if (loaded) reload()
+    }
+
+    // 有记住的目录时，标题栏右侧放一个「齿轮 + 添加目录」按钮。
+    // 用 actionView 而不是普通菜单项：普通项会挤进「⋮」溢出菜单，两步点击且没有文字说明。
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        if (WxapkDirs.remembered(this).isNotEmpty()) {
+            val item = menu.add(Menu.NONE, MENU_ADD_DIR, Menu.NONE, R.string.add_apk_dir)
+            item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            val actionView = layoutInflater.inflate(R.layout.wxapk_action_add_dir, null)
+            // 挂了 actionView 之后 MenuItem 自己的点击回调不会触发，必须绑在视图上
+            actionView.setOnClickListener { pickNewDir() }
+            item.actionView = actionView
+        }
+        return super.onCreateOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == android.R.id.home) {
-            finish()
-            return true
+        when (item.itemId) {
+            android.R.id.home -> {
+                finish()
+                return true
+            }
+
+            MENU_ADD_DIR -> {
+                pickNewDir()
+                return true
+            }
         }
         return super.onOptionsItemSelected(item)
     }
 
     private fun setupListView() {
-        listView = ListView(this)
+        val listView = ListView(this)
         listView.fitsSystemWindows = true
         // 列表为空（还没选目录）时如果背景透明，宿主遇到深色主题（如 Theme.DeviceDefault）
         // 会呈现整屏漆黑，容易被当成崩溃。这里跟随主题背景色，深浅色都正常。
@@ -73,22 +108,56 @@ class FileBrowserActivity : Activity() {
             listView.setBackgroundColor(tv.data)
         }
         setContentView(listView)
-        adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, fileNames)
+        adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, labels)
         listView.adapter = adapter
-        listView.setOnItemClickListener { _, _, position, _ -> handleItemClick(position) }
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val row = rows.getOrNull(position) ?: return@setOnItemClickListener
+            if (row is Row.Apk) openInstallerActivity(row.doc)
+        }
     }
 
-    private fun handleInitialUri() {
-        // 如果已经有权限，直接展示
-        contentResolver.persistedUriPermissions.forEach {
-            if (it.uri in wxDirUris) {
-                val tree = DocumentFile.fromTreeUri(this, it.uri) ?: return
-                displayFiles(tree)
-                return
+    /** 扫描所有已记住的目录，重建合并列表。 */
+    private fun reload() {
+        val dirs = WxapkDirs.remembered(this)
+        if (dirs.isEmpty()) {
+            pickNewDir()
+            return
+        }
+
+        rows.clear()
+        labels.clear()
+
+        dirs.forEach { dir ->
+            val apks = apkFilesOf(dir.uri)
+            rows += Row.Header(getString(R.string.wxapk_dir_header, dir.label, apks.size))
+            if (apks.isEmpty()) {
+                rows += Row.Note(getString(R.string.wxapk_dir_empty))
+            } else {
+                apks.forEach { rows += Row.Apk(it) }
             }
         }
 
-        // 否则触发选择路径
+        labels += rows.map { row ->
+            when (row) {
+                is Row.Header -> row.text
+                is Row.Note -> row.text
+                is Row.Apk -> getString(R.string.wxapk_apk_item, row.doc.name.orEmpty())
+            }
+        }
+
+        adapter.notifyDataSetChanged()
+        loaded = true
+    }
+
+    /** 某个目录下的 apk.1 文件，按修改时间倒序（最新的在最上面）。 */
+    private fun apkFilesOf(treeUri: Uri): List<DocumentFile> {
+        val tree = DocumentFile.fromTreeUri(this, treeUri) ?: return emptyList()
+        return tree.listFiles()
+            .filter { it.isFile && it.name?.let(APK_REGEX::matches) == true }
+            .sortedByDescending { it.lastModified() }
+    }
+
+    private fun pickNewDir() {
         toast(R.string.prompt_choose_apk_dir)
         startActivityForResult(createChooseExternalIntent(initialUri), REQUEST_CHOOSE_EXTERNAL)
     }
@@ -109,42 +178,10 @@ class FileBrowserActivity : Activity() {
         if (requestCode != REQUEST_CHOOSE_EXTERNAL) return
 
         val uri = intent?.data ?: return
-        applicationContext.contentResolver.takePersistableUriPermission(
-            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
-        )
-        val tree = DocumentFile.fromTreeUri(this, uri) ?: return
-        displayFiles(tree)
-    }
-
-    // 处理列表点击事件
-    private fun handleItemClick(position: Int) {
-        if (position == 0) {
-            navigateToParentDirectory()
-        } else {
-            val fileName = fileNames[position]
-            val file = fileDocs[fileName] ?: return
-            if (file.isFile && fileName.contains(".apk.1")) {
-                openInstallerActivity(file)
-            } else if (file.isDirectory) {
-                navigateToChildDirectory(file)
-            } else {
-                toast(R.string.not_support_file)
-            }
-        }
-    }
-
-    // 返回上级目录
-    private fun navigateToParentDirectory() {
-        val parentFile = currentDocTree?.parentFile
-        if (parentFile != null && parentFile.canRead() && parentFile.canWrite()) {
-            displayFiles(parentFile)
-        } else {
-            toast(R.string.already_root_dir)
-        }
-    }
-
-    private fun navigateToChildDirectory(childTree: DocumentFile) {
-        displayFiles(childTree)
+        WxapkDirs.remember(this, uri)
+        // 新目录的文件要并进同一个列表，菜单状态也可能变化
+        invalidateOptionsMenu()
+        reload()
     }
 
     // 分发 uri 到安装器页面
@@ -153,31 +190,5 @@ class FileBrowserActivity : Activity() {
             data = selectedFile.uri
         }
         startActivity(installIntent)
-    }
-
-    private fun displayFiles(doc: DocumentFile) {
-        currentDocTree = doc
-
-        fileNames.clear()
-        fileDocs.clear()
-
-        fileNames.add("..")
-
-        val apkRegex = Regex(".*\\.apk(\\.1){1,10}\$")
-        doc.listFiles().forEach {
-            val fileName = it.name ?: return@forEach
-            val isApk = it.isFile && apkRegex.matches(fileName)
-            fun displayName() = when {
-                it.isDirectory -> "📁 $fileName"
-                isApk -> "📦 $fileName"
-                else -> error("Unknown file type")
-            }
-            if (it.isDirectory || isApk) {
-                val displayName = displayName()
-                fileNames.add(displayName)
-                fileDocs[displayName] = it
-            }
-        }
-        adapter.notifyDataSetChanged()
     }
 }

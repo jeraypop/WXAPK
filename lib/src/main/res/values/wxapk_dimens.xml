@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主页（WxapkMainActivity）的间距，带 wxapk_ 前缀避免与宿主同名 dimens 冲突 -->
+    <dimen name="wxapk_padding_horizontal">20dp</dimen>
+    <dimen name="wxapk_padding_vertical">16dp</dimen>
+</resources>

@@ -113,4 +113,6 @@ dependencies {
     implementation(libs.androidx.core)
     // apk.1 安装能力全部来自 :lib（InstallerActivity / Provider / 安装进程判断）
     implementation(project(":lib"))
+    // 宿主的第二个功能：照片时间修复（JitPack，版本见 gradle/libs.versions.toml）
+    implementation(libs.filetime.restore)
 }

@@ -11,6 +11,17 @@
     <application>
 
         <!--
+          库自带的入口页（管理 apk.1 / 清理缓存）。
+          这里**不写 android:exported**：库内没有给它挂任何 intent-filter，
+          系统默认就是 false；宿主若想放到桌面，在 app 的 manifest 里补
+          exported="true" + MAIN/LAUNCHER 即可。
+          （若这里写死 false，会和宿主声明的 true 触发 manifest 合并冲突，
+           必须让宿主加 tools:replace 才能覆盖，对集成方不友好。）
+        -->
+        <activity
+            android:name="com.twiceyuan.wxapk.WxapkMainActivity" />
+
+        <!--
           apk.1 安装器。
           authority / taskAffinity 用 ${applicationId} 占位，保证多个宿主之间不冲突。
 

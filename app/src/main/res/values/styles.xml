@@ -1,6 +1,25 @@
 <resources>
 
-    <style name="AppTheme" parent="android:Theme.DeviceDefault">
+    <!--
+      主题演进：android:Theme.DeviceDefault（厂商默认）→ 在联想 ZUI 上本身是深色，界面全黑。
+
+      这里改用平台自带的 Material 浅色主题。两个关键点：
+      1. Framework 里的 Material 主题（android:Theme.Material.*）是**系统资源**，
+         APK 里只多一条 style 记录，不带任何图片/字体/布局，体积基本不变。
+         （只有当引入 com.google.android.material 这个库时，体积才会明显变大。）
+      2. colorPrimary 设成近白色并把 ActionBar 文字设成深色，观感与原来的
+         DeviceDefault.Light 接近，不会突然出现一条彩色标题栏。
+    -->
+    <style name="AppTheme" parent="android:Theme.Material.Light">
+        <item name="android:colorPrimary">@color/colorPrimary</item>
+        <item name="android:colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="android:colorAccent">@color/colorAccent</item>
+
+        <!-- 浅色底必须用深色系统栏图标，否则状态栏的时间/信号是白的、在白底上看不见 -->
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <!-- 系统开深色模式时也不要把这套浅色界面强行反色 -->
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 
 </resources>

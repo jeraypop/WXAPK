@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#3F51B5</color>
-    <color name="colorPrimaryDark">#303F9F</color>
-    <color name="colorAccent">#FF4081</color>
+    <!--
+      原来是 AS 模板留下的靛蓝/粉（#3F51B5 / #FF4081），一直没被任何地方引用。
+      换 Material 主题后启用它们：标题栏用近白，保持和原来 DeviceDefault.Light
+      一样克制的观感，不会突然出现一条彩色标题栏。
+    -->
+    <color name="colorPrimary">#FFF7F7F7</color>
+    <color name="colorPrimaryDark">#FFEDEDED</color>
+    <!-- 强调色：Material 默认的深青换成中性蓝，控件（光标、按下态）更协调 -->
+    <color name="colorAccent">#FF3D6FB4</color>
 </resources>

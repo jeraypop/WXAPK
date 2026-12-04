@@ -14,14 +14,28 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+        <!--
+          桌面入口现在是宿主自己的 LauncherActivity：
+          它只做一件事 —— 把「照片时间修复」传给库（Wxapk.start），
+          由库决定弹选择框还是直接进 apk.1 主页。
+        -->
         <activity
-            android:name=".MainActivity"
-            android:exported="true">
+            android:name=".LauncherActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+          库自带的主页（管理 apk.1 / 清理缓存）。
+          这里只保留声明、不再挂 LAUNCHER —— 由 LauncherActivity 通过 Wxapk.start 打开它。
+        -->
+        <activity
+            android:name="com.twiceyuan.wxapk.WxapkMainActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

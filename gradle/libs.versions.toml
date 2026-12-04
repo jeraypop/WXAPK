@@ -1,12 +1,14 @@
 [versions]
 # SDK 平台的唯一出处，app 与 lib 都引用这里
-compileSdk = "36"
-minSdk = "23"
-targetSdk = "36"
+compileSdk = "37"
+minSdk = "24"
+targetSdk = "37"
 agp = "9.2.1"
 kotlin = "2.4.0"
 core = "1.17.0"
 documentfile = "1.1.0"
+# 照片时间修复
+filetimeRestore = "1.0.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -17,3 +19,4 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 androidx-core = { module = "androidx.core:core", version.ref = "core" }
 androidx-documentfile = { module = "androidx.documentfile:documentfile", version.ref = "documentfile" }
+filetime-restore = { module = "com.github.jeraypop:FileTimeRestore", version.ref = "filetimeRestore" }
